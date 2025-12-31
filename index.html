@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VVCE - IQAC Celebration</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --gold: #ffd700;
+            --silver: #e0e0e0;
+            --dark-bg: #0b0d17;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-color: var(--dark-bg);
+            background-image: radial-gradient(circle at center, #1a1f35 0%, #0b0d17 100%);
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* --- HEADER --- */
+        .header-container {
+            width: 100%;
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            z-index: 20;
+            transition: opacity 0.5s;
+            opacity: 0; /* Hidden initially for HNY */
+        }
+
+        .logo { height: 70px; width: auto; object-fit: contain; filter: drop-shadow(0 0 5px rgba(255,255,255,0.3)); }
+        .header-text { text-align: center; flex-grow: 1; padding: 0 20px; }
+        .college-name { font-family: 'Playfair Display', serif; font-size: 1.5rem; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+        .dept-name { font-size: 1rem; color: var(--neon-blue); margin: 5px 0; font-weight: 700; letter-spacing: 2px; }
+        .year-text { font-size: 0.8rem; color: #8892b0; margin: 0; font-style: italic; }
+
+        /* --- STAGE --- */
+        .stage-container {
+            margin-top: 30px;
+            width: 100%;
+            max-width: 900px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+            padding-bottom: 50px;
+            min-height: 60vh;
+            display: none; /* Hidden until results start */
+        }
+
+        .section-title {
+            font-size: 1.4rem; color: #8892b0; text-transform: uppercase; letter-spacing: 4px;
+            margin-bottom: 20px; animation: fadeIn 1s forwards 0.5s; opacity: 0;
+        }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        /* --- CARDS --- */
+        .reveal-card {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px; padding: 30px; margin: 20px auto; width: 80%;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5); display: none; transition: all 0.5s ease;
+        }
+        .reveal-card.active { display: block; animation: slideUp 0.6s ease-out; }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .rank-badge {
+            display: inline-block; padding: 8px 20px; border-radius: 50px;
+            font-weight: bold; text-transform: uppercase; font-size: 0.9rem; margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .badge-gold { background: linear-gradient(45deg, #ffd700, #ffaa00); color: #000; }
+        .badge-silver { background: linear-gradient(45deg, #e0e0e0, #a0a0a0); color: #000; }
+
+        .scramble-text {
+            font-size: 2.2rem; font-weight: 900; min-height: 3rem; margin: 10px 0;
+            font-family: 'Courier New', monospace; white-space: nowrap;
+        }
+        .text-neon { color: var(--neon-blue); text-shadow: 0 0 20px var(--neon-blue); }
+        .text-gold { color: var(--gold); text-shadow: 0 0 30px var(--gold); }
+        .text-silver { color: var(--silver); text-shadow: 0 0 20px var(--silver); }
+
+        .winner-img {
+            width: 100%; max-width: 500px; height: auto; border-radius: 10px; margin-top: 20px;
+            border: 3px solid rgba(255,255,255,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: none;
+        }
+        .pop-in { animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        /* --- BUTTONS --- */
+        .btn-container { margin-top: 30px; height: 60px; position: fixed; bottom: 30px; width: 100%; pointer-events: none; z-index: 100; }
+        .action-btn {
+            pointer-events: auto; padding: 15px 40px; font-size: 1.1rem; font-weight: bold; text-transform: uppercase;
+            letter-spacing: 2px; color: #fff; background: linear-gradient(90deg, #ff00cc, #333399);
+            border: none; border-radius: 50px; cursor: pointer; box-shadow: 0 0 20px rgba(255, 0, 204, 0.4);
+            display: none; transition: transform 0.2s;
+        }
+        .action-btn:hover { transform: scale(1.05); box-shadow: 0 0 40px rgba(255, 0, 204, 0.8); }
+
+        /* --- HAPPY NEW YEAR SCREEN (START) --- */
+        .hny-screen {
+            display: flex; width: 100%; height: 100vh; position: fixed; top: 0; left: 0;
+            align-items: center; justify-content: center; flex-direction: column; z-index: 50;
+            background: var(--dark-bg);
+        }
+        
+        .hny-container {
+            display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px;
+            font-family: 'Montserrat', sans-serif; font-weight: 900;
+        }
+
+        .flying-text { opacity: 0; font-size: 4rem; text-shadow: 0 0 30px rgba(255,255,255,0.5); }
+        .num-counter { font-size: 8rem; color: var(--gold); text-shadow: 0 0 50px var(--gold); font-family: 'Playfair Display', serif; }
+
+        .fly-in { animation: flyInZoom 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes flyInZoom {
+            0% { transform: scale(3) translateY(-100vh); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .final-glow { animation: glowPulse 2s infinite alternate; }
+        @keyframes glowPulse { from { filter: drop-shadow(0 0 10px var(--neon-blue)); } to { filter: drop-shadow(0 0 30px var(--neon-pink)); } }
+
+        /* --- PRINCIPAL SCREEN --- */
+        .final-screen {
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            padding: 40px; animation: slideUp 1s ease;
+        }
+        .princi-img {
+            width: 220px; height: 220px; object-fit: cover; border-radius: 50%;
+            border: 5px solid var(--gold); box-shadow: 0 0 50px var(--gold); margin-bottom: 30px;
+        }
+        .quote-box {
+            font-family: 'Playfair Display', serif; font-size: 1.6rem; line-height: 1.6;
+            font-style: italic; max-width: 800px; background: rgba(0,0,0,0.4); padding: 40px;
+            border-left: 5px solid var(--gold); border-radius: 10px;
+        }
+
+        /* --- OVERLAYS --- */
+        .flash-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; opacity: 0; pointer-events: none; z-index: 999; transition: opacity 0.1s;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header-container" id="main-header">
+        <img src="vvce.png" alt="VVCE Logo" class="logo">
+        <div class="header-text">
+            <h1 class="college-name">Vidyavardhaka College of Engineering</h1>
+            <p class="dept-name">Internal Quality Assurance Cell (IQAC)</p>
+            <p class="year-text">Academic Year : 2024-25</p>
+        </div>
+        <img src="iqac.jpg" alt="IQAC Logo" class="logo">
+    </header>
+
+    <div class="flash-overlay" id="flash"></div>
+
+    <div id="section-hny" class="hny-screen">
+        <div class="hny-container">
+            <span id="txt-happy" class="flying-text text-neon">HAPPY</span>
+            <span id="txt-new" class="flying-text text-neon" style="color:#ff00cc;">NEW</span>
+            <span id="txt-year" class="flying-text text-neon">YEAR</span>
+            <span id="txt-dash" class="flying-text" style="font-size:4rem;">-</span>
+            
+            <span id="year-counter" class="flying-text num-counter" style="opacity:0;">0</span>
+        </div>
+        <div id="emojis" style="font-size: 3rem; margin-top:20px; opacity:0;">✨ 🎉 🎊 🥳 🎊 🎉 ✨</div>
+    </div>
+
+    <div class="stage-container" id="main-stage">
+        
+        <div id="section-eng">
+            <div class="section-title">Engineering Department Rankings</div>
+            <div class="reveal-card active" id="card-eng-2">
+                <div class="rank-badge badge-silver">🥈 2nd Place</div>
+                <div class="scramble-text text-silver" id="text-eng-2">initializing...</div>
+                <img src="me.jpg" id="img-mech" class="winner-img" alt="Mechanical Dept">
+            </div>
+            <div class="reveal-card" id="card-eng-1">
+                <div class="rank-badge badge-gold">🏆 1st Place</div>
+                <div class="scramble-text text-gold" id="text-eng-1">waiting...</div>
+                <img src="cv.jpg" id="img-civil" class="winner-img" alt="Civil Dept">
+            </div>
+        </div>
+
+        <div id="section-sci" style="display: none;">
+            <div class="section-title">Science & Management Topper</div>
+            <div class="reveal-card active">
+                <div class="rank-badge badge-gold">🏆 1st Place</div>
+                <div class="scramble-text text-neon" id="text-sci-1" style="font-size: 3rem;">calculating...</div>
+                <img src="physics.png" id="img-physics" class="winner-img" alt="Physics Dept">
+            </div>
+        </div>
+
+        <div id="section-princi" class="final-screen">
+            <img src="princi1.png" alt="Principal" class="princi-img pop-in">
+            <div class="quote-box pop-in">
+                "We are grateful for your ongoing support and guidance. <br>-IQAC coordinator"
+            </div>
+        </div>
+
+    </div>
+
+    <div class="btn-container">
+        <button class="action-btn" id="btn-start-results" onclick="startResultsSequence()">See Results >></button>
+        
+        <button class="action-btn" id="btn-reveal-1st" onclick="revealEngFirst()">Reveal 1st Prize</button>
+        <button class="action-btn" id="btn-reveal-sci" onclick="revealScience()">Reveal Science Topper</button>
+        <button class="action-btn" id="btn-thank-you" onclick="showPrincipal()">Thank You</button>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const engDepts = ["CIVIL", "MECH", "CSE", "ISE", "ECE", "EEE", "AI&DS", "AI&ML"];
+        const sciDepts = ["PHYSICS", "CHEMISTRY", "MATHS", "MBA", "MCA"];
+        const resultEng2 = "MECHANICAL ENGINEERING"; 
+        const resultEng1 = "CIVIL ENGINEERING";      
+        const resultSci1 = "DEPARTMENT OF PHYSICS";  
+
+        const scrambleSpeed = 30; 
+        const revealDuration = 5000; 
+
+        // --- 1. START HNY SEQUENCE ON LOAD ---
+        window.onload = function() {
+            startHNYSequence();
+        };
+
+        // --- HNY ANIMATION LOGIC ---
+        function startHNYSequence() {
+            // Get Counter Element
+            const counter = document.getElementById('year-counter');
+            counter.style.opacity = 1;
+            counter.classList.add('fly-in'); 
+            
+            // Logic for 0 to 2026 in 8 Seconds
+            let startTimestamp = null;
+            const duration = 5000;
+            const target = 2026;
+
+            function countStep(timestamp) {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = timestamp - startTimestamp;
+                const percentage = Math.min(progress / duration, 1);
+                
+                // Calculate current number
+                const currentVal = Math.floor(percentage * target);
+                counter.innerText = currentVal;
+
+                if (percentage < 1) {
+                    requestAnimationFrame(countStep);
+                } else {
+                    counter.innerText = 2026; // Ensure final number
+                    // Animation finished, proceed to text assembly
+                    setTimeout(animateTextAssembly, 500);
+                }
+            }
+            requestAnimationFrame(countStep);
+        }
+
+        function animateTextAssembly() {
+            // Text Fly In Sequence
+            flyInText('txt-year', 0);
+            flyInText('txt-happy', 800);
+            flyInText('txt-new', 1600);
+            flyInText('txt-dash', 2000);
+
+            setTimeout(() => {
+                document.getElementById('emojis').style.opacity = 1;
+                document.getElementById('emojis').classList.add('final-glow');
+                triggerFlash();
+                fireMassiveConfetti();
+                
+                // Show "See Results" Button
+                setTimeout(() => {
+                    document.getElementById('btn-start-results').style.display = "inline-block";
+                }, 2000);
+
+            }, 2500);
+        }
+
+        function flyInText(id, delay) {
+            setTimeout(() => { document.getElementById(id).classList.add('fly-in'); }, delay);
+        }
+
+        // --- 2. TRANSITION TO RESULTS ---
+        function startResultsSequence() {
+            hideBtn('btn-start-results');
+
+            // Fade out HNY
+            const hnySec = document.getElementById('section-hny');
+            hnySec.style.transition = "opacity 1s";
+            hnySec.style.opacity = 0;
+
+            setTimeout(() => {
+                hnySec.style.display = "none";
+                
+                // Show Header & Stage
+                document.getElementById('main-header').style.opacity = 1;
+                const stage = document.getElementById('main-stage');
+                stage.style.display = "block";
+
+                // AUTO START MECHANICAL
+                setTimeout(() => {
+                    runScrambleEffect("text-eng-2", engDepts, resultEng2, revealDuration, () => {
+                        finalizeStep('img-mech', 'btn-reveal-1st');
+                    });
+                }, 1000);
+
+            }, 1000);
+        }
+
+        // --- 3. REVEAL CIVIL ---
+        function revealEngFirst() {
+            hideBtn('btn-reveal-1st');
+            const card = document.getElementById('card-eng-1');
+            card.classList.add('active');
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            runScrambleEffect("text-eng-1", engDepts, resultEng1, revealDuration, () => {
+                finalizeStep('img-civil', 'btn-reveal-sci');
+            });
+        }
+
+        // --- 4. REVEAL SCIENCE ---
+        function revealScience() {
+            hideBtn('btn-reveal-sci');
+            const engSec = document.getElementById('section-eng');
+            engSec.style.opacity = 0;
+            
+            setTimeout(() => {
+                engSec.style.display = "none";
+                const sciSec = document.getElementById('section-sci');
+                sciSec.style.display = "block";
+                sciSec.style.opacity = 0;
+                setTimeout(() => sciSec.style.opacity = 1, 50);
+
+                runScrambleEffect("text-sci-1", sciDepts, resultSci1, revealDuration, () => {
+                    finalizeStep('img-physics', 'btn-thank-you');
+                });
+            }, 500);
+        }
+
+        // --- 5. PRINCIPAL MESSAGE ---
+        function showPrincipal() {
+            hideBtn('btn-thank-you');
+            document.getElementById('section-sci').style.display = "none";
+            
+            const princiSec = document.getElementById('section-princi');
+            princiSec.style.display = "flex";
+            
+            triggerFlash();
+            fireMassiveConfetti();
+
+            // Continuous Confetti for Ending
+            setInterval(() => {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#FFD700', '#ffffff'] });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#FFD700', '#ffffff'] });
+            }, 800);
+        }
+
+        // --- UTILS ---
+        function runScrambleEffect(elId, list, final, dur, callback) {
+            const el = document.getElementById(elId);
+            let start = Date.now();
+            let interval = setInterval(() => {
+                let elapsed = Date.now() - start;
+                if(elapsed < dur) {
+                    let rDept = list[Math.floor(Math.random() * list.length)];
+                    let rPerc = (Math.random() * (99-60)+60).toFixed(1);
+                    el.innerText = `${rDept} ${rPerc}%`;
+                } else {
+                    clearInterval(interval);
+                    el.innerText = final;
+                    el.style.transform = "scale(1.15)";
+                    if(callback) callback();
+                }
+            }, scrambleSpeed);
+        }
+
+        function finalizeStep(imgId, nextBtnId) {
+            triggerFlash();
+            fireMassiveConfetti();
+            if(imgId) {
+                const img = document.getElementById(imgId);
+                img.style.display = "inline-block";
+                img.classList.add('pop-in');
+            }
+            if(nextBtnId) {
+                setTimeout(() => {
+                    document.getElementById(nextBtnId).style.display = "inline-block";
+                }, 1000);
+            }
+        }
+
+        function hideBtn(id) { document.getElementById(id).style.display = "none"; }
+        
+        function triggerFlash() {
+            const f = document.getElementById('flash');
+            f.style.opacity = 1;
+            setTimeout(() => f.style.opacity = 0, 200);
+        }
+
+        function fireMassiveConfetti() {
+            var end = Date.now() + (3 * 1000);
+            (function frame() {
+                confetti({ particleCount: 7, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#FFD700', '#00f3ff'] });
+                confetti({ particleCount: 7, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#ff00ff', '#ffffff'] });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+    </script>
+</body>
+</html>
